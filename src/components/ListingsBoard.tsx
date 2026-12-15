@@ -3,22 +3,45 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion, useSpring, useTransform } from "motion/react";
 import {
+  Armchair,
   ArrowUp,
   ArrowUpRight,
+  Bed,
+  Bike,
+  BookOpen,
+  Briefcase,
   Camera,
+  Car,
   Check,
   ChevronLeft,
   ChevronRight,
+  Coffee,
+  Dumbbell,
   EyeOff,
   Flag,
+  Gamepad2,
+  Headphones,
+  Home,
+  Laptop,
   Layers,
   MapPin,
+  Monitor,
+  Music,
+  Package,
+  Plug,
   RefreshCw,
   Search,
+  Shirt,
   SlidersHorizontal,
+  Smartphone,
   Sparkles,
+  Tablet,
   Tag,
+  Ticket,
+  Tv,
+  Watch,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import type { Listing, ListingCategory, ListingIntent, ListingsPayload } from "@/lib/types";
 
@@ -50,6 +73,80 @@ function formatDubaiDateTime(iso: string): string {
     hour12: true,
     timeZone: "Asia/Dubai",
   }).format(new Date(iso));
+}
+
+function getListingIcon(item: Listing): { Icon: LucideIcon; tint: string } {
+  const text = `${item.cleanTitle} ${item.snippet}`.toLowerCase();
+
+  // Specific keyword matches first for higher relevance
+  if (/\b(ipad|tablet|tab s\d|kindle)\b/.test(text))
+    return { Icon: Tablet, tint: "text-sky-700 bg-sky-50" };
+  if (/\b(iphone|samsung|galaxy|pixel|oneplus|xiaomi|phone|smartphone|airpod|sim)\b/.test(text))
+    return { Icon: Smartphone, tint: "text-sky-700 bg-sky-50" };
+  if (/\b(macbook|laptop|thinkpad|ultrabook|chromebook|surface)\b/.test(text))
+    return { Icon: Laptop, tint: "text-indigo-700 bg-indigo-50" };
+  if (/\b(tv|oled|qled|projector)\b/.test(text))
+    return { Icon: Tv, tint: "text-indigo-700 bg-indigo-50" };
+  if (/\b(monitor|display|imac|desktop|mac mini)\b/.test(text))
+    return { Icon: Monitor, tint: "text-indigo-700 bg-indigo-50" };
+  if (/\b(headphone|airpods|earbud|speaker|bose|sonos|marshall|audio|microphone)\b/.test(text))
+    return { Icon: Headphones, tint: "text-violet-700 bg-violet-50" };
+  if (/\b(camera|lens|canon|nikon|fujifilm|gopro|drone|dji)\b/.test(text))
+    return { Icon: Camera, tint: "text-slate-700 bg-slate-100" };
+  if (/\b(ps5|ps4|playstation|xbox|nintendo|switch|steam deck|rtx|gpu|gaming|controller)\b/.test(text))
+    return { Icon: Gamepad2, tint: "text-purple-700 bg-purple-50" };
+  if (/\b(bike|bicycle|scooter|e-?bike|motorcycle|vespa|helmet)\b/.test(text))
+    return { Icon: Bike, tint: "text-emerald-700 bg-emerald-50" };
+  if (/\b(car|bmw|mercedes|audi|porsche|toyota|nissan|lexus|jeep|ford|tesla|patrol|civic|camry|plate|tyre|tire|rims|suv|sedan|coupe)\b/.test(text))
+    return { Icon: Car, tint: "text-zinc-800 bg-zinc-100" };
+  if (/\b(bed|mattress|bunk|crib|pillow)\b/.test(text))
+    return { Icon: Bed, tint: "text-amber-800 bg-amber-50" };
+  if (/\b(sofa|couch|chair|desk|table|wardrobe|cabinet|shelf|ikea|rug|curtain|lamp|furniture)\b/.test(text))
+    return { Icon: Armchair, tint: "text-amber-800 bg-amber-50" };
+  if (/\b(apartment|studio|villa|room|flat|bedspace|rent)\b/.test(text))
+    return { Icon: Home, tint: "text-amber-800 bg-amber-50" };
+  if (/\b(coffee|espresso|nespresso|kettle|air fryer|blender|kitchen)\b/.test(text))
+    return { Icon: Coffee, tint: "text-orange-700 bg-orange-50" };
+  if (/\b(fridge|freezer|washer|washing|dryer|dishwasher|microwave|vacuum|dyson|oven|ac|air purifier)\b/.test(text))
+    return { Icon: Plug, tint: "text-teal-700 bg-teal-50" };
+  if (/\b(watch|rolex|omega|tissot|seiko|casio|garmin|apple watch|tag heuer)\b/.test(text))
+    return { Icon: Watch, tint: "text-rose-700 bg-rose-50" };
+  if (/\b(shoe|sneaker|nike|adidas|jordan|jacket|bag|handbag|perfume|cologne|dress|shirt|abayas?|hoodie)\b/.test(text))
+    return { Icon: Shirt, tint: "text-rose-700 bg-rose-50" };
+  if (/\b(ticket|tickets|concert|pass|event|f1|formula|match|festival|vip|voucher)\b/.test(text))
+    return { Icon: Ticket, tint: "text-fuchsia-700 bg-fuchsia-50" };
+  if (/\b(gym|treadmill|dumbbell|weights|fitness|golf|tennis|padel|yoga|bench|barbell)\b/.test(text))
+    return { Icon: Dumbbell, tint: "text-emerald-700 bg-emerald-50" };
+  if (/\b(guitar|piano|keyboard|vinyl|drum|music|amp)\b/.test(text))
+    return { Icon: Music, tint: "text-violet-700 bg-violet-50" };
+  if (/\b(book|books|manga|textbook|novel)\b/.test(text))
+    return { Icon: BookOpen, tint: "text-amber-800 bg-amber-50" };
+
+  // Category fallback
+  switch (item.category) {
+    case "Phones & Tablets":
+      return { Icon: Smartphone, tint: "text-sky-700 bg-sky-50" };
+    case "Laptops & Tech":
+      return { Icon: Laptop, tint: "text-indigo-700 bg-indigo-50" };
+    case "Gaming":
+      return { Icon: Gamepad2, tint: "text-purple-700 bg-purple-50" };
+    case "Cars & Motors":
+      return { Icon: Car, tint: "text-zinc-800 bg-zinc-100" };
+    case "Furniture & Home":
+      return { Icon: Armchair, tint: "text-amber-800 bg-amber-50" };
+    case "Appliances":
+      return { Icon: Plug, tint: "text-teal-700 bg-teal-50" };
+    case "Watches & Fashion":
+      return { Icon: Watch, tint: "text-rose-700 bg-rose-50" };
+    case "Tickets & Events":
+      return { Icon: Ticket, tint: "text-fuchsia-700 bg-fuchsia-50" };
+    case "Sports & Fitness":
+      return { Icon: Dumbbell, tint: "text-emerald-700 bg-emerald-50" };
+    case "Services & Other":
+      return { Icon: Briefcase, tint: "text-stone-700 bg-stone-100" };
+    default:
+      return { Icon: Package, tint: "text-stone-700 bg-stone-100" };
+  }
 }
 
 function proxyImg(url: string): string {
@@ -188,17 +285,29 @@ function ListingCard({
             )}
           </>
         ) : (
-          <div className="flex h-full w-full flex-col justify-between bg-[#f5f5f3] p-4 transition-colors duration-300 group-hover:bg-[#efefec]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#575753]">
-                {item.category}
-              </span>
-            </div>
-            <p className="line-clamp-4 text-[13px] leading-relaxed text-[#4b4b47]">
-              {item.snippet || item.cleanTitle}
-            </p>
-            <span className="text-[11px] font-medium text-[#8c8c86]">Text post · {item.subreddit}</span>
-          </div>
+          (() => {
+            const { Icon, tint } = getListingIcon(item);
+            const hasTopLeftBadge =
+              isSold || item.soldStatus === "partial" || item.intent === "buying" || item.multiItem;
+            return (
+              <div className="flex h-full w-full flex-col justify-between bg-[#f6f6f4] p-4 transition-colors duration-300 group-hover:bg-[#f0f0ed]">
+                <div className={`flex flex-1 flex-col items-start justify-center gap-3 ${hasTopLeftBadge ? "pt-6" : "pt-1"}`}>
+                  <div className={`flex h-11 w-11 items-center justify-center rounded-2xl shadow-xs ring-1 ring-black/[0.04] transition-transform duration-300 group-hover:scale-105 ${tint}`}>
+                    <Icon className="h-5 w-5" strokeWidth={1.75} />
+                  </div>
+                  <p className="line-clamp-3 text-[13px] leading-relaxed text-[#4b4b47]">
+                    {item.snippet || item.cleanTitle}
+                  </p>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-2">
+                  <span className="truncate rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-[#575753] ring-1 ring-black/[0.04]">
+                    {item.category}
+                  </span>
+                  <span className="shrink-0 text-[10.5px] font-medium text-[#9a9a94]">Text post</span>
+                </div>
+              </div>
+            );
+          })()
         )}
 
         {/* Top-left status badge (only when meaningful: Sold, Wanted, or Split Bundle) */}
