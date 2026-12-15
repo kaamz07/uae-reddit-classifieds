@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UAE Classifieds launch kit</title>
+<meta name="claude:search" content="A launch kit for UAE Reddit Classifieds: a 34-second demo video plus ready-to-paste posts for Discord, LinkedIn, Reddit and X, each with its own image. Each post has a Copy button, and the X thread shows one image per tweet. Dark ink page with mint accents, like a product launch press kit.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#06080d;--ink:#eef1f6;--mut:#9aa3b2;--pan:#0f131b;--line:#222a37;--mint:#34d399}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+html{scroll-padding-top:72px}
+a{color:var(--mint)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:radial-gradient(ellipse 60% 80% at 85% 0,rgba(52,211,153,.18),transparent 70%);padding:40px 0 28px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:-.02em}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#34d399,#059669);color:#04140e;font-weight:800;display:grid;place-items:center}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.035em;margin:22px 0 12px;max-width:16ch}
+h1 span{color:var(--mint)}
+.lede{color:var(--mut);max-width:62ch;margin:0}
+.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:end;margin-top:28px}
+video{width:100%;border-radius:16px;border:1px solid var(--line);display:block;background:#000}
+.facts{display:grid;gap:10px}
+.fact{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px;color:var(--mut)}
+.fact b{display:block;color:var(--ink);font-size:26px;letter-spacing:-.03em}
+nav{position:sticky;top:0;z-index:5;background:rgba(6,8,13,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.scroll{display:flex;gap:6px;overflow-x:auto;padding:12px 0}
+.scroll a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:9px 14px;border-radius:999px;background:var(--pan);border:1px solid var(--line)}
+.scroll a:hover,.scroll a:focus-visible{border-color:var(--mint);outline:none}
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+h2{font-size:32px;letter-spacing:-.03em;margin:0;line-height:1.1}
+.sub{color:var(--mut);margin:6px 0 22px;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+figure{margin:0}
+figure img{width:100%;display:block;border-radius:14px;border:1px solid var(--line)}
+figcaption{font-size:13px;color:var(--mut);margin-top:8px}
+.txt{background:var(--pan);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.th{display:flex;justify-content:space-between;align-items:center;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mut);font-weight:600}
+.txt pre{margin:0;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.6 Inter,sans-serif;color:var(--ink);max-height:520px;overflow:auto}
+.txt+.txt{margin-top:14px}
+button{font:600 14px Inter,sans-serif;color:#04140e;background:var(--mint);border:0;border-radius:9px;min-height:36px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button.done{background:#fff}
+.thread{display:grid;gap:18px}
+.tw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;padding:18px;background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:18px}
+.n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--mint);color:#04140e;font-weight:800;font-size:14px;margin-right:8px}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+footer{padding:30px 0 50px;color:var(--mut);font-size:14px}
+@media(max-width:820px){.hero,.row,.tw{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head><body>
+<header><div class="wrap">
+ <div class="brand"><div class="logo">r/</div>UAE Classifieds · launch kit</div>
+ <h1>Launch posts, images and the <span>demo video.</span></h1>
+ <p class="lede">Every post is ready to paste. Long-press or right-click an image or the video to save it. Each card is rendered at 2x for sharp uploads.</p>
+ <div class="hero">
+  <figure><video src="launch.mp4" poster="img/poster.jpg" controls playsinline preload="metadata"></video><figcaption>Demo video · 34 s · 1920×1080 at 60 fps · attach it to X tweet 1 and the LinkedIn post if you like</figcaption></figure>
+  <div class="facts">
+   <div class="fact"><b>343 listings</b>from 331 Reddit posts over 7 days</div>
+   <div class="fact"><b>33 credits</b>of Context.dev to scrape the week</div>
+   <div class="fact"><b>6 subreddits</b>in one shoppable feed</div>
+  </div>
+ </div>
+</div></header>
+<nav><div class="wrap scroll" id="nav"></div></nav>
+<main class="wrap" id="main"></main>
+<footer class="wrap">Before posting, check that the X handle @contextdotdev is right and that the GitHub repo is public, so the code link works.</footer>
+<script id="data" type="application/json">{"P": [{"id": "discord", "name": "Discord", "sub": "Context.dev ambassador server \u00b7 hero card, 1200\u00d7675", "imgs": [["discord", "Attach with the post"]], "parts": [["Post", "**\ud83d\udee0\ufe0f Built with Context.dev: UAE Reddit Classifieds**\n\nHey everyone \ud83d\udc4b Here's my latest build: a clean, shoppable marketplace for every buy & sell post across 6 UAE subreddits.\n\n**The problem:** Reddit is one of the best places in the UAE to buy secondhand, but it's painful to browse. Posts are spread over 6 subs, one \"moving out sale\" post can hold 15 items, and half the stuff is already sold (crossed out with ~~strikethrough~~).\n\n**How Context.dev powers it:**\n\u2022 `/v1/web/scrape` pulls `/new/` and `/top/?t=week` for each subreddit as markdown + images\n\u2022 Gallery images are resolved for every post, so each listing gets real product photos\n\u2022 The markdown keeps `~~strikethrough~~`, which is how I detect sold items without any extra calls\n\u2022 The whole 7-day snapshot, **343 listings from 331 posts**, cost **33 credits** \ud83e\udd2f\n\n**What you get:**\n\u2192 Multi-item posts split into separate product cards\n\u2192 Prices, locations, categories and For Sale vs Wanted pulled out automatically\n\u2192 Sold and crossed-out items hidden by default\n\u2192 Today / 3 days / 7 days, \u2318K search, filters, Quick View galleries\n\n\ud83d\udd17 Live: https://uae-reddit-classifieds.vercel.app\n\ud83d\udcbb Code: https://github.com/kaamz07/uae-reddit-classifieds\n\nFeedback is welcome, especially ideas for other cities or communities this pattern would work for \ud83d\ude4f"]]}, {"id": "linkedin", "name": "LinkedIn", "sub": "Square image, 1200\u00d71200 \u00b7 or attach the demo video instead", "imgs": [["linkedin", "One post in, separate listings out"]], "parts": [["Post", "Reddit is one of the best secondhand marketplaces in the UAE. It's also one of the hardest to shop.\n\nListings are spread across 6 subreddits. One \"moving out sale\" post can hide 15 items. And half of what you find was sold yesterday, crossed out in the post text.\n\nSo I built UAE Reddit Classifieds: one clean, shoppable feed of every buy & sell post in the UAE.\n\nHow it works:\n\u2192 Context.dev's web scrape API pulls the newest and top posts from each subreddit as clean markdown, with gallery images\n\u2192 Multi-item posts are split into individual product cards that link back to the original post\n\u2192 Price, location, category and intent (For Sale vs Wanted) are extracted automatically\n\u2192 Sold items are detected, including s\u0336t\u0336r\u0336i\u0336k\u0336e\u0336t\u0336h\u0336r\u0336o\u0336u\u0336g\u0336h\u0336 lines, and hidden by default\n\nThe number that surprised me: a full week of the UAE market, 343 listings from 331 posts, took just 33 Context.dev credits to scrape.\n\nWhat I learned: the hard part of \"scraping\" isn't getting the HTML anymore. It's getting clean, structured data that keeps the details that matter, like a line someone crossed out to say it's sold. Context.dev's markdown output preserves exactly that.\n\n\ud83d\udd17 Try it: https://uae-reddit-classifieds.vercel.app\n\ud83d\udcbb Code: https://github.com/kaamz07/uae-reddit-classifieds\n\nIf you're in Dubai, Abu Dhabi or Sharjah and buy or sell secondhand, I'd love your feedback.\n\n#BuildInPublic #Dubai #UAE #WebScraping #NextJS #ContextDev #SideProject"]]}, {"id": "reddit", "name": "Reddit", "sub": "Suggested subs: r/dubai, r/UAE, r/SideProject, r/webdev. Read each sub's self-promo rules first; some only allow it in weekly threads.", "imgs": [["reddit", "App screenshot, 1200\u00d7675 \u00b7 Reddit favours real screenshots"]], "parts": [["Title", "I built a free site that turns all the UAE Reddit classifieds into one searchable marketplace"], ["Body", "Like a lot of you, I buy and sell secondhand through r/dubaiclassifieds and r/UAEclassifieds. But browsing them is rough:\n\n- Listings are spread over 6 subs (dubaiclassifieds, UAEclassifieds, SecondHandDubai, UAEmarketplace, DubaiPetrolHeads, dubaigaming)\n- \"Moving out sale\" posts list 15 items in one wall of text\n- Half the stuff is already ~~crossed out~~ as sold\n\nSo I made a site that pulls them into one clean feed:\n\n- **Every multi-item post is split into separate cards.** The sofa, the TV and the PS5 from the same move-out sale each get their own listing.\n- **Sold and crossed-out items are hidden by default.** Available items from the same post stay visible.\n- **Categories, prices and locations** are pulled out automatically, so you can filter to \"Gaming under AED 1,500 in Dubai\".\n- **Today / 3 days / 7 days** toggle, search, and a Quick View with all the photos.\n- Every card links back to the original Reddit post, so you still message the seller on Reddit as usual.\n\nLink: https://uae-reddit-classifieds.vercel.app\n\nIt's free, there are no accounts and no ads. Under the hood it uses Context.dev's scrape API to read the subs, and the code is on GitHub if anyone's curious: https://github.com/kaamz07/uae-reddit-classifieds\n\nTell me what's broken or what filters you'd want. And if your favourite UAE buy/sell sub is missing, drop it below."]]}, {"id": "x", "name": "X", "sub": "Single post \u00b7 card, 1200\u00d7675", "imgs": [["x", "Attach with the post"]], "parts": [["Post", "Reddit is the UAE's best secondhand market. And the hardest to shop.\n\nSo I built one clean feed for all 6 UAE buy/sell subreddits:\n\u2192 multi-item posts split into cards\n\u2192 sold / c\u0336r\u0336o\u0336s\u0336s\u0336e\u0336d\u0336-\u0336o\u0336u\u0336t\u0336 items auto-hidden\n\u2192 prices, categories, locations extracted\n\nPowered by @contextdotdev \ud83d\udc47\nhttps://uae-reddit-classifieds.vercel.app"]]}], "T": [{"n": 1, "img": "t1", "text": "I built a shoppable marketplace out of UAE Reddit \ud83c\udde6\ud83c\uddea\n\n343 listings from the last 7 days, 6 subreddits, one clean feed.\n\nPowered by @contextdotdev. Here's how \ud83e\uddf5"}, {"n": 2, "img": "t2", "text": "The problem: r/dubaiclassifieds & co. are great, but:\n\u2022 posts are scattered across 6 subs\n\u2022 one \"moving out sale\" hides 15 items\n\u2022 half of it is already s\u0336o\u0336l\u0336d\u0336"}, {"n": 3, "img": "t3", "text": "Context.dev's /v1/web/scrape pulls /new and /top?t=week from each sub as clean markdown + gallery images.\n\nA full week of the UAE market cost 33 credits."}, {"n": 4, "img": "t4", "text": "The markdown keeps s\u0336t\u0336r\u0336i\u0336k\u0336e\u0336t\u0336h\u0336r\u0336o\u0336u\u0336g\u0336h\u0336, so I can tell which items in a post are sold and hide them, while the rest of that post stays live."}, {"n": 5, "img": "t5", "text": "Then each post is split into product cards with a price, category, location and For Sale / Wanted.\n\nSearch, filters, a Today/3d/7d toggle and Quick View galleries sit on top."}, {"n": 6, "img": "t6", "text": "Try it \ud83d\udc49 https://uae-reddit-classifieds.vercel.app\nCode \ud83d\udc49 https://github.com/kaamz07/uae-reddit-classifieds\n\nFeedback welcome \ud83d\ude4f"}]}</script>
+<script>{
+const D = JSON.parse(document.getElementById('data').textContent);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const box = (label, text, key) => `<div class="txt"><div class="th">${esc(label)} · ${text.length} chars<button data-k="${key}">Copy</button></div><pre id="${key}">${esc(text)}</pre></div>`;
+const secs = D.P.map(p => `<section id="${p.id}"><h2>${esc(p.name)}</h2><p class="sub">${esc(p.sub)}</p><div class="row">
+  <div>${p.imgs.map(([i, c]) => `<figure><img src="img/${i}.jpg" alt="${esc(p.name)} post image" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>
+  <div>${p.parts.map(([l, t], j) => box(l, t, p.id + j)).join('')}</div></div></section>`);
+const thread = `<section id="x-thread"><h2>X thread</h2><p class="sub">Six tweets, one image each. On tweet 1 you can attach the demo video in place of the cover.</p><div class="thread">
+  ${D.T.map(t => `<div class="tw"><figure><img src="img/${t.img}.jpg" alt="Tweet ${t.n} image" loading="lazy"></figure><div><div style="margin-bottom:10px;font-weight:700"><span class="n">${t.n}</span>Tweet ${t.n} of ${D.T.length}</div>${box('Text', t.text, 't' + t.n)}</div></div>`).join('')}</div></section>`;
+document.getElementById('main').innerHTML = secs.join('') + thread;
+document.getElementById('nav').innerHTML = [...D.P.map(p => [p.id, p.name]), ['x-thread', 'X thread']].map(([id, n]) => `<a href="#${id}">${esc(n)}</a>`).join('');
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  const t = document.getElementById(b.dataset.k).textContent;
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; }
+  catch { const r = document.createRange(); r.selectNodeContents(document.getElementById(b.dataset.k)); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'Selected, press Ctrl+C'; }
+  b.classList.add('done'); setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1800);
+});
+}</script>
+</body></html>
