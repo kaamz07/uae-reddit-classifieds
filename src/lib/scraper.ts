@@ -8,6 +8,8 @@ import type { BodyLine, Listing, ListingCategory, ListingIntent, ListingsPayload
 const CONTEXT_BASE = "https://api.context.dev/v1";
 const CACHE_FILE = path.join(os.tmpdir(), "uae-reddit-week-v3.json");
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+// Hard budget for a live refresh so it always finishes well inside the function limit
+const SCRAPE_BUDGET_MS = 75_000;
 let inFlightScrape: Promise<ListingsPayload> | null = null;
 
 interface SubredditConfig {
@@ -53,7 +55,7 @@ interface ScrapeResponse {
   images?: { data?: Array<{ url?: string; alt?: string | null }> };
 }
 
-async function contextScrape(url: string, withImages = true): Promise<ScrapeResponse | null> {
+async function contextScrape(url: string, withImages = true, timeoutMs = 30_000): Promise<ScrapeResponse | null> {
   const apiKey = process.env.CONTEXT_DEV_API_KEY;
   if (!apiKey) {
     throw new Error("CONTEXT_DEV_API_KEY is not set");
@@ -72,10 +74,11 @@ async function contextScrape(url: string, withImages = true): Promise<ScrapeResp
         images: withImages,
       },
     }),
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!res.ok) {
+    console.error(`[scrape] ${url} -> HTTP ${res.status}`);
     return null;
   }
   return (await res.json()) as ScrapeResponse;
@@ -413,13 +416,12 @@ async function resolveGalleryImages(listings: Listing[]): Promise<number> {
   if (needsImages.length === 0) return 0;
 
   let credits = 0;
-  const CONCURRENCY = 6;
-  for (let i = 0; i < needsImages.length; i += CONCURRENCY) {
-    const batch = needsImages.slice(i, i + CONCURRENCY);
+  // Run all lookups at once with a short timeout so slow galleries never block the refresh
+  {
     await Promise.all(
-      batch.map(async (item) => {
+      needsImages.map(async (item) => {
         try {
-          const res = await contextScrape(item.url, true);
+          const res = await contextScrape(item.url, true, 15_000);
           credits += 1;
           const imgs = (res?.images?.data ?? [])
             .map((im) => im.url ?? "")
@@ -466,6 +468,7 @@ function writeCache(payload: ListingsPayload) {
 }
 
 async function runLiveScrape(): Promise<ListingsPayload> {
+  const startedAt = Date.now();
   const { uaeMidnightUtc, threeDaysStartUtc, sevenDaysStartUtc, dateLabel } = getUaeTimeWindows();
   const uaeDayStartIso = uaeMidnightUtc.toISOString();
   const threeDaysStartIso = threeDaysStartUtc.toISOString();
@@ -484,14 +487,15 @@ async function runLiveScrape(): Promise<ListingsPayload> {
   const perJobResults = await Promise.all(
     jobs.map(async ({ cfg, url }) => {
       try {
-        const res = await contextScrape(url, true);
+        const res = await contextScrape(url, true, 25_000);
         creditsUsed += 1;
         const md = res?.markdown?.data ?? "";
         const feedImages = (res?.images?.data ?? [])
           .map((im) => im.url ?? "")
           .filter(isGoodPhotoUrl);
         return parseSubredditMarkdown(md, feedImages, cfg, sevenDaysStartUtc);
-      } catch {
+      } catch (err) {
+        console.error(`[scrape] ${url} failed:`, err instanceof Error ? err.message : err);
         return [] as Listing[];
       }
     }),
@@ -513,10 +517,16 @@ async function runLiveScrape(): Promise<ListingsPayload> {
     (a, b) => new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime(),
   );
 
+  if (rawListings.length === 0) {
+    throw new Error("Reddit scrape returned no posts (Context.dev may be failing or out of credits)");
+  }
+
   creditsUsed += await resolveGalleryImages(rawListings);
 
   // Split multi-item posts, clean titles, improve categorization, and detect per-item sold/strikethrough
-  const listings = await enrichAndSplitListings(rawListings);
+  // Enrichment gets whatever time is left in the budget; unfinished batches fall back to heuristics
+  const listings = await enrichAndSplitListings(rawListings, startedAt + SCRAPE_BUDGET_MS);
+
 
   const payload: ListingsPayload = {
     dateLabel,
