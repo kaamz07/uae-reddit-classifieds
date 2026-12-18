@@ -70,6 +70,7 @@ export interface ListingsPayload {
   listings: Listing[];
   rawPostCount: number;
   enrichedPostCount?: number; // posts cleaned up by Claude in this refresh
+  enrichStats?: Record<string, number>; // per-batch outcomes, e.g. { ok: 30, http_429: 2 }
   creditsUsed: number;
   cached: boolean;
 }
