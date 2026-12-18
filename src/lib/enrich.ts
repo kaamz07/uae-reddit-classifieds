@@ -72,7 +72,7 @@ Rules:
     },
     body: JSON.stringify({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 4096,
+      max_tokens: 8192,
       temperature: 0,
       system: systemPrompt,
       messages: [
@@ -92,7 +92,11 @@ Rules:
 
   const json = (await res.json()) as {
     content?: Array<{ type: string; text?: string }>;
+    stop_reason?: string;
   };
+  if (json.stop_reason === "max_tokens") {
+    console.error(`[enrich] output truncated for a batch of ${posts.length} posts`);
+  }
   const text = json.content?.find((c) => c.type === "text")?.text ?? "";
   const start = text.indexOf("[");
   const end = text.lastIndexOf("]");
@@ -106,6 +110,7 @@ Rules:
       }
     }
   } catch {
+    console.error(`[enrich] could not parse model output for a batch of ${posts.length} posts`);
     // Fallback to heuristic parsing for this batch
   }
 
@@ -121,34 +126,36 @@ function rotateImages(images: string[], offset: number): string[] {
 export async function enrichAndSplitListings(
   rawListings: Listing[],
   deadline = Date.now() + 60_000,
-): Promise<Listing[]> {
+): Promise<{ listings: Listing[]; enrichedPostCount: number }> {
   if (!process.env.ANTHROPIC_API_KEY || rawListings.length === 0) {
-    return rawListings;
+    return { listings: rawListings, enrichedPostCount: 0 };
   }
 
-  // Batch into chunks of 18 posts and run with concurrency cap of 6
-  const BATCH_SIZE = 18;
+  // Small batches keep each call fast and well under the output limit, so a single
+  // truncated response can't wipe out a large group of posts
+  const BATCH_SIZE = 8;
   const batches: Listing[][] = [];
   for (let i = 0; i < rawListings.length; i += BATCH_SIZE) {
     batches.push(rawListings.slice(i, i + BATCH_SIZE));
   }
 
   const maps: Array<Map<string, ExtractedItem[]>> = [];
-  const CONCURRENCY = 10;
-  for (let i = 0; i < batches.length; i += CONCURRENCY) {
-    const remaining = deadline - Date.now();
-    if (remaining < 8_000) break; // out of time: remaining posts keep heuristic parsing
-    const chunk = batches.slice(i, i + CONCURRENCY);
-    const results = await Promise.all(
-      chunk.map((b) =>
-        callClaudeBatch(b, Math.min(45_000, remaining)).catch((err) => {
-          console.error("[enrich] batch failed:", err instanceof Error ? err.message : err);
-          return new Map<string, ExtractedItem[]>();
-        }),
-      ),
-    );
-    maps.push(...results);
+  // Worker pool: keep up to CONCURRENCY calls in flight, start new batches until the deadline
+  const CONCURRENCY = 16;
+  let next = 0;
+  async function worker() {
+    while (next < batches.length) {
+      const remaining = deadline - Date.now();
+      if (remaining < 10_000) return; // out of time: remaining posts keep heuristic parsing
+      const batch = batches[next++];
+      const result = await callClaudeBatch(batch, Math.min(60_000, remaining)).catch((err) => {
+        console.error("[enrich] batch failed:", err instanceof Error ? err.message : err);
+        return new Map<string, ExtractedItem[]>();
+      });
+      maps.push(result);
+    }
   }
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, batches.length) }, worker));
 
   const merged = new Map<string, ExtractedItem[]>();
   for (const m of maps) {
@@ -202,5 +209,5 @@ export async function enrichAndSplitListings(
     });
   }
 
-  return expanded;
+  return { listings: expanded, enrichedPostCount: merged.size };
 }

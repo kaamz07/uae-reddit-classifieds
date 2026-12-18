@@ -69,6 +69,7 @@ export interface ListingsPayload {
   subredditsChecked: string[];
   listings: Listing[];
   rawPostCount: number;
+  enrichedPostCount?: number; // posts cleaned up by Claude in this refresh
   creditsUsed: number;
   cached: boolean;
 }
