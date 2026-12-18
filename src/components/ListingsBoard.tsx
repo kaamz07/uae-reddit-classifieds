@@ -623,6 +623,8 @@ function QuickViewModal({
   );
 }
 
+const LATEST_DATA_KEY = "uae-reddit-latest-data";
+
 export function ListingsBoard({ initialData }: { initialData: ListingsPayload }) {
   const [data, setData] = useState<ListingsPayload>(initialData);
   const [refreshing, setRefreshing] = useState(false);
@@ -652,6 +654,24 @@ export function ListingsBoard({ initialData }: { initialData: ListingsPayload })
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Server instances only keep refreshed data in memory/tmp, so a reload can land on an instance
+  // that still serves the bundled snapshot. Prefer the newest copy this browser has seen.
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(LATEST_DATA_KEY);
+      if (!saved) return;
+      const local = JSON.parse(saved) as ListingsPayload;
+      if (
+        Array.isArray(local.listings) &&
+        new Date(local.fetchedAt).getTime() > new Date(initialData.fetchedAt).getTime()
+      ) {
+        setData(local);
+      }
+    } catch {
+      // ignore corrupt storage
+    }
+  }, [initialData]);
 
   // Load locally flagged sold items
   useEffect(() => {
@@ -697,9 +717,26 @@ export function ListingsBoard({ initialData }: { initialData: ListingsPayload })
     setError(null);
     try {
       const res = await fetch("/api/listings?refresh=1", { cache: "no-store" });
-      if (!res.ok) throw new Error("Could not refresh listings");
+      if (!res.ok) {
+        let detail = "";
+        try {
+          const body = (await res.json()) as { error?: string };
+          detail = body.error ?? "";
+        } catch {
+          // Non-JSON body, e.g. a platform timeout page
+        }
+        if (!detail && (res.status === 504 || res.status === 502)) {
+          detail = "the live scrape took too long and timed out";
+        }
+        throw new Error(`Could not refresh listings (HTTP ${res.status})${detail ? `: ${detail}` : ""}`);
+      }
       const next = (await res.json()) as ListingsPayload;
       setData(next);
+      try {
+        localStorage.setItem(LATEST_DATA_KEY, JSON.stringify(next));
+      } catch {
+        // Storage full or unavailable: keep the in-memory copy
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Refresh failed");
     } finally {

@@ -31,7 +31,7 @@ function formatPrice(amount: number | null): string | null {
   return `AED ${Math.round(amount).toLocaleString("en-US")}`;
 }
 
-async function callClaudeBatch(posts: Listing[]): Promise<Map<string, ExtractedItem[]>> {
+async function callClaudeBatch(posts: Listing[], timeoutMs = 45_000): Promise<Map<string, ExtractedItem[]>> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   const out = new Map<string, ExtractedItem[]>();
   if (!apiKey || posts.length === 0) return out;
@@ -82,10 +82,11 @@ Rules:
         },
       ],
     }),
-    signal: AbortSignal.timeout(45_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!res.ok) {
+    console.error(`[enrich] Anthropic HTTP ${res.status}`);
     return out;
   }
 
@@ -117,7 +118,10 @@ function rotateImages(images: string[], offset: number): string[] {
   return [...images.slice(shift), ...images.slice(0, shift)];
 }
 
-export async function enrichAndSplitListings(rawListings: Listing[]): Promise<Listing[]> {
+export async function enrichAndSplitListings(
+  rawListings: Listing[],
+  deadline = Date.now() + 60_000,
+): Promise<Listing[]> {
   if (!process.env.ANTHROPIC_API_KEY || rawListings.length === 0) {
     return rawListings;
   }
@@ -130,11 +134,18 @@ export async function enrichAndSplitListings(rawListings: Listing[]): Promise<Li
   }
 
   const maps: Array<Map<string, ExtractedItem[]>> = [];
-  const CONCURRENCY = 6;
+  const CONCURRENCY = 10;
   for (let i = 0; i < batches.length; i += CONCURRENCY) {
+    const remaining = deadline - Date.now();
+    if (remaining < 8_000) break; // out of time: remaining posts keep heuristic parsing
     const chunk = batches.slice(i, i + CONCURRENCY);
     const results = await Promise.all(
-      chunk.map((b) => callClaudeBatch(b).catch(() => new Map<string, ExtractedItem[]>())),
+      chunk.map((b) =>
+        callClaudeBatch(b, Math.min(45_000, remaining)).catch((err) => {
+          console.error("[enrich] batch failed:", err instanceof Error ? err.message : err);
+          return new Map<string, ExtractedItem[]>();
+        }),
+      ),
     );
     maps.push(...results);
   }
