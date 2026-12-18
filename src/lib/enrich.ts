@@ -37,6 +37,45 @@ function bump(stats: EnrichStats, key: string) {
   stats[key] = (stats[key] ?? 0) + 1;
 }
 
+const SAVE_LISTINGS_TOOL = {
+  name: "save_listings",
+  description: "Save the cleaned marketplace product cards for every post in the batch.",
+  input_schema: {
+    type: "object",
+    properties: {
+      posts: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            postId: { type: "string" },
+            items: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  title: { type: "string" },
+                  priceAmount: { type: ["integer", "null"] },
+                  negotiable: { type: "boolean" },
+                  category: { type: "string", enum: ALL_CATEGORIES },
+                  intent: { type: "string", enum: ["selling", "buying", "other"] },
+                  soldStatus: { type: "string", enum: ["active", "partial", "sold"] },
+                  soldReason: { type: ["string", "null"] },
+                  location: { type: ["string", "null"] },
+                  summary: { type: "string" },
+                },
+                required: ["title", "priceAmount", "category", "intent", "soldStatus", "summary"],
+              },
+            },
+          },
+          required: ["postId", "items"],
+        },
+      },
+    },
+    required: ["posts"],
+  },
+};
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function callClaudeBatch(
@@ -60,7 +99,7 @@ async function callClaudeBatch(
   }));
 
   const systemPrompt = `You clean and structure UAE Reddit classifieds posts into individual marketplace product cards.
-Return ONLY valid JSON: an array of {"postId": string, "items": [...]}.
+Call the save_listings tool once with every post: one entry per postId, each with its items.
 
 Rules:
 1. MULTI-ITEM SPLITTING: If a post lists multiple distinct products for sale (e.g. a moving-out sale, bundle of 3+ separate items with individual names/prices), output ONE item object per product (up to 8 items max per post). If it's a single product (or a cohesive single setup sold together like "PS5 + 2 controllers for AED 1500"), output 1 item.
@@ -96,6 +135,9 @@ Rules:
           max_tokens: 8192,
           temperature: 0,
           system: systemPrompt,
+          // Forcing a tool call makes the API return structured, always-parseable input
+          tools: [SAVE_LISTINGS_TOOL],
+          tool_choice: { type: "tool", name: SAVE_LISTINGS_TOOL.name },
           messages: [
             {
               role: "user",
@@ -122,34 +164,26 @@ Rules:
   if (!res || !res.ok) return out;
 
   const json = (await res.json()) as {
-    content?: Array<{ type: string; text?: string }>;
+    content?: Array<{ type: string; text?: string; name?: string; input?: { posts?: PostExtraction[] } }>;
     stop_reason?: string;
   };
   if (json.stop_reason === "max_tokens") {
     bump(stats, "truncated");
     console.error(`[enrich] output truncated for a batch of ${posts.length} posts`);
   }
-  const text = json.content?.find((c) => c.type === "text")?.text ?? "";
-  const start = text.indexOf("[");
-  const end = text.lastIndexOf("]");
-  if (start === -1 || end === -1) {
-    bump(stats, "no_json");
+  const toolUse = json.content?.find((c) => c.type === "tool_use" && c.name === SAVE_LISTINGS_TOOL.name);
+  const parsed = toolUse?.input?.posts;
+  if (!Array.isArray(parsed)) {
+    bump(stats, "no_tool_output");
+    console.error(`[enrich] no structured output for a batch of ${posts.length} posts`);
     return out;
   }
-
-  try {
-    const parsed = JSON.parse(text.slice(start, end + 1)) as PostExtraction[];
-    for (const entry of parsed) {
-      if (entry?.postId && Array.isArray(entry.items) && entry.items.length > 0) {
-        out.set(entry.postId, entry.items);
-      }
+  for (const entry of parsed) {
+    if (entry?.postId && Array.isArray(entry.items) && entry.items.length > 0) {
+      out.set(String(entry.postId), entry.items);
     }
-    bump(stats, "ok");
-  } catch {
-    bump(stats, "parse_error");
-    console.error(`[enrich] could not parse model output for a batch of ${posts.length} posts`);
-    // Fallback to heuristic parsing for this batch
   }
+  bump(stats, "ok");
 
   return out;
 }
