@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getTodayListings } from "@/lib/scraper";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 200;
 
 export async function GET(req: NextRequest) {
   try {

@@ -9,7 +9,7 @@ const CONTEXT_BASE = "https://api.context.dev/v1";
 const CACHE_FILE = path.join(os.tmpdir(), "uae-reddit-week-v3.json");
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 // Hard budget for a live refresh so it always finishes well inside the function limit
-const SCRAPE_BUDGET_MS = 75_000;
+const SCRAPE_BUDGET_MS = 150_000;
 let inFlightScrape: Promise<ListingsPayload> | null = null;
 
 interface SubredditConfig {
@@ -525,7 +525,7 @@ async function runLiveScrape(): Promise<ListingsPayload> {
 
   // Split multi-item posts, clean titles, improve categorization, and detect per-item sold/strikethrough
   // Enrichment gets whatever time is left in the budget; unfinished batches fall back to heuristics
-  const listings = await enrichAndSplitListings(rawListings, startedAt + SCRAPE_BUDGET_MS);
+  const { listings, enrichedPostCount } = await enrichAndSplitListings(rawListings, startedAt + SCRAPE_BUDGET_MS);
 
 
   const payload: ListingsPayload = {
@@ -537,6 +537,7 @@ async function runLiveScrape(): Promise<ListingsPayload> {
     subredditsChecked: SUBREDDITS.map((s) => `r/${s.name}`),
     listings,
     rawPostCount: rawListings.length,
+    enrichedPostCount,
     creditsUsed,
     cached: false,
   };
