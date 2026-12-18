@@ -31,7 +31,19 @@ function formatPrice(amount: number | null): string | null {
   return `AED ${Math.round(amount).toLocaleString("en-US")}`;
 }
 
-async function callClaudeBatch(posts: Listing[], timeoutMs = 45_000): Promise<Map<string, ExtractedItem[]>> {
+export type EnrichStats = Record<string, number>;
+
+function bump(stats: EnrichStats, key: string) {
+  stats[key] = (stats[key] ?? 0) + 1;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function callClaudeBatch(
+  posts: Listing[],
+  deadline: number,
+  stats: EnrichStats,
+): Promise<Map<string, ExtractedItem[]>> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   const out = new Map<string, ExtractedItem[]>();
   if (!apiKey || posts.length === 0) return out;
@@ -63,44 +75,67 @@ Rules:
 7. LOCATION: UAE emirate or Dubai area if mentioned (e.g. "Dubai Marina", "Abu Dhabi", "Sharjah", "Dubai"), else null.
 8. SUMMARY: One clean sentence (<= 110 chars) describing condition/specs, no markdown.`;
 
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "claude-haiku-4-5-20251001",
-      max_tokens: 8192,
-      temperature: 0,
-      system: systemPrompt,
-      messages: [
-        {
-          role: "user",
-          content: JSON.stringify(compactInput),
+  // Retry rate limits (429), overloads (529) and server errors with backoff while time remains
+  let res: Response | null = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const remaining = deadline - Date.now();
+    if (remaining < 8_000) {
+      bump(stats, "out_of_time");
+      return out;
+    }
+    try {
+      res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json",
         },
-      ],
-    }),
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-
-  if (!res.ok) {
-    console.error(`[enrich] Anthropic HTTP ${res.status}`);
-    return out;
+        body: JSON.stringify({
+          model: "claude-haiku-4-5-20251001",
+          max_tokens: 8192,
+          temperature: 0,
+          system: systemPrompt,
+          messages: [
+            {
+              role: "user",
+              content: JSON.stringify(compactInput),
+            },
+          ],
+        }),
+        signal: AbortSignal.timeout(Math.min(60_000, remaining)),
+      });
+    } catch (err) {
+      bump(stats, err instanceof Error && err.name === "TimeoutError" ? "timeout" : "network_error");
+      return out;
+    }
+    if (res.ok) break;
+    const retryable = res.status === 429 || res.status === 529 || res.status >= 500;
+    bump(stats, `http_${res.status}`);
+    console.error(`[enrich] Anthropic HTTP ${res.status} (attempt ${attempt + 1})`);
+    if (!retryable) return out;
+    const retryAfter = Number(res.headers.get("retry-after"));
+    const waitMs = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 2 ** attempt * 2000;
+    await sleep(Math.min(waitMs, 15_000) + Math.random() * 1000);
+    res = null;
   }
+  if (!res || !res.ok) return out;
 
   const json = (await res.json()) as {
     content?: Array<{ type: string; text?: string }>;
     stop_reason?: string;
   };
   if (json.stop_reason === "max_tokens") {
+    bump(stats, "truncated");
     console.error(`[enrich] output truncated for a batch of ${posts.length} posts`);
   }
   const text = json.content?.find((c) => c.type === "text")?.text ?? "";
   const start = text.indexOf("[");
   const end = text.lastIndexOf("]");
-  if (start === -1 || end === -1) return out;
+  if (start === -1 || end === -1) {
+    bump(stats, "no_json");
+    return out;
+  }
 
   try {
     const parsed = JSON.parse(text.slice(start, end + 1)) as PostExtraction[];
@@ -109,7 +144,9 @@ Rules:
         out.set(entry.postId, entry.items);
       }
     }
+    bump(stats, "ok");
   } catch {
+    bump(stats, "parse_error");
     console.error(`[enrich] could not parse model output for a batch of ${posts.length} posts`);
     // Fallback to heuristic parsing for this batch
   }
@@ -126,9 +163,9 @@ function rotateImages(images: string[], offset: number): string[] {
 export async function enrichAndSplitListings(
   rawListings: Listing[],
   deadline = Date.now() + 60_000,
-): Promise<{ listings: Listing[]; enrichedPostCount: number }> {
+): Promise<{ listings: Listing[]; enrichedPostCount: number; enrichStats: EnrichStats }> {
   if (!process.env.ANTHROPIC_API_KEY || rawListings.length === 0) {
-    return { listings: rawListings, enrichedPostCount: 0 };
+    return { listings: rawListings, enrichedPostCount: 0, enrichStats: {} };
   }
 
   // Small batches keep each call fast and well under the output limit, so a single
@@ -141,14 +178,15 @@ export async function enrichAndSplitListings(
 
   const maps: Array<Map<string, ExtractedItem[]>> = [];
   // Worker pool: keep up to CONCURRENCY calls in flight, start new batches until the deadline
-  const CONCURRENCY = 16;
+  const stats: EnrichStats = {};
+  const CONCURRENCY = 8;
   let next = 0;
   async function worker() {
     while (next < batches.length) {
       const remaining = deadline - Date.now();
       if (remaining < 10_000) return; // out of time: remaining posts keep heuristic parsing
       const batch = batches[next++];
-      const result = await callClaudeBatch(batch, Math.min(60_000, remaining)).catch((err) => {
+      const result = await callClaudeBatch(batch, deadline, stats).catch((err) => {
         console.error("[enrich] batch failed:", err instanceof Error ? err.message : err);
         return new Map<string, ExtractedItem[]>();
       });
@@ -209,5 +247,5 @@ export async function enrichAndSplitListings(
     });
   }
 
-  return { listings: expanded, enrichedPostCount: merged.size };
+  return { listings: expanded, enrichedPostCount: merged.size, enrichStats: stats };
 }

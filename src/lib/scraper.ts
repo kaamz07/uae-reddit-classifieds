@@ -525,7 +525,7 @@ async function runLiveScrape(): Promise<ListingsPayload> {
 
   // Split multi-item posts, clean titles, improve categorization, and detect per-item sold/strikethrough
   // Enrichment gets whatever time is left in the budget; unfinished batches fall back to heuristics
-  const { listings, enrichedPostCount } = await enrichAndSplitListings(rawListings, startedAt + SCRAPE_BUDGET_MS);
+  const { listings, enrichedPostCount, enrichStats } = await enrichAndSplitListings(rawListings, startedAt + SCRAPE_BUDGET_MS);
 
 
   const payload: ListingsPayload = {
@@ -538,6 +538,7 @@ async function runLiveScrape(): Promise<ListingsPayload> {
     listings,
     rawPostCount: rawListings.length,
     enrichedPostCount,
+    enrichStats,
     creditsUsed,
     cached: false,
   };
